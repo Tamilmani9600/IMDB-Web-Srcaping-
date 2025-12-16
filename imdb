@@ -1,0 +1,59 @@
+import re
+import requests
+from bs4 import BeautifulSoup
+import pandas as pd
+
+url = "https://www.imdb.com/chart/top/"
+
+headers = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+try:
+    response = requests.get(url, headers=headers)
+    response.raise_for_status()
+
+    soup = BeautifulSoup(response.text, "html.parser")
+    movie_list = soup.find_all("li", class_="ipc-metadata-list-summary-item")
+
+    #if not movie_list:
+    #   print("No movies found — IMDb may be blocking requests.")
+    #  exit()
+
+    movies_data = []
+
+    for index, movie in enumerate(movie_list, start=1):
+
+        rank = index  # ★ FIXED RANK HERE
+
+        # Title
+        title_tag = movie.find("h3", class_="ipc-title__text")
+        title = title_tag.get_text(strip=True) if title_tag else "N/A"
+
+        # Rating
+        rating_tag = movie.find("span", class_="ipc-rating-star--rating")
+        rating = rating_tag.get_text(strip=True) if rating_tag else "N/A"
+
+        # Year via regex
+        year_tag = movie.find("span", string=re.compile(r"\b(19|20)\d{2}\b"))
+        year = year_tag.get_text(strip=True) if year_tag else "N/A"
+
+        movies_data.append({
+            "Rank": rank,
+            "Title": title,
+            "Rating": rating,
+            "Year": year
+        })
+
+        print(rank, title, rating, year)
+
+    df = pd.DataFrame(movies_data)
+    #df.to_csv("imdb_top_250.csv", index=False, encoding="utf-8-sig")
+    df.to_excel("imdb_top_250.xlsx", index=False)
+
+    print("\nSaved imdb_top_250.xlsx")
+
+except Exception as e:
+    print("Error:", e)
